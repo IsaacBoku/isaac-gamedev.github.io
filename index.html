@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>isaac@gamedev:~/portfolio$ ./run_showcase.sh</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: JetBrains Mono para estética de IDE / Compilador -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- Font Awesome para iconos técnicos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        mono: ['"JetBrains Mono"', 'Consolas', 'Monaco', 'monospace'],
+                    },
+                    colors: {
+                        ide: {
+                            bg: '#0d1117',
+                            surface: '#161b22',
+                            panel: '#1c2128',
+                            border: '#30363d',
+                            text: '#c9d1d9',
+                            muted: '#8b949e',
+                            keyword: '#ff7b72',    // Rojo coral (struct, const, return)
+                            type: '#79c0ff',       // Azul claro (int, void, std::string)
+                            func: '#d2a8ff',       // Violeta (funciones, métodos)
+                            string: '#a5d6ff',     // Azul hielo (strings)
+                            green: '#7ee787',      // Verde terminal (prompts, éxito)
+                            comment: '#8b949e',    // Gris comentario //
+                            accent: '#58a6ff',     // Azul enlace/foco
+                            warn: '#e3b341'        // Amarillo advertencia/WIP
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos base y scrollbar tipo IDE */
+        body {
+            background-color: #0d1117;
+            color: #c9d1d9;
+            font-family: 'JetBrains Mono', Consolas, monospace;
+            overflow-x: hidden;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0d1117;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #30363d;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #484f58;
+        }
+
+        /* Cursor parpadeante de terminal */
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+        .cursor-blink {
+            animation: blink 1s infinite;
+        }
+
+        /* Líneas de numeración decorativas en bloques de código */
+        .code-line-numbers {
+            counter-reset: line;
+        }
+        .code-line::before {
+            counter-increment: line;
+            content: counter(line);
+            display: inline-block;
+            width: 2rem;
+            margin-right: 1rem;
+            text-align: right;
+            color: #484f58;
+            user-select: none;
+        }
+
+        /* Transición suave para tarjetas filtradas */
+        .project-card {
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .project-card:hover {
+            transform: translateY(-2px);
+            border-color: #58a6ff;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-ide-accent/30 selection:text-white">
+
+    <!-- 1. CABECERA / BARRA DE ESTADO ESTILO TERMINAL -->
+    <header class="sticky top-0 z-40 bg-ide-bg/95 backdrop-blur-md border-b border-ide-border">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between text-xs sm:text-sm">
+            <!-- Prompt de ruta -->
+            <a href="#about" class="flex items-center space-x-2 group truncate">
+                <span class="w-2.5 h-2.5 rounded-full bg-ide-green inline-block shrink-0"></span>
+                <span class="text-ide-green font-semibold">isaac@gamedev</span>
+                <span class="text-ide-muted">:</span>
+                <span class="text-ide-type">~/portfolio</span>
+                <span class="text-ide-muted">$</span>
+                <span class="text-ide-text group-hover:text-white transition-colors truncate">./run_showcase.sh</span>
+                <span class="w-2 h-4 bg-ide-text inline-block cursor-blink shrink-0"></span>
+            </a>
+
+            <!-- Navegación rápida en escritorio -->
+            <nav class="hidden md:flex items-center space-x-6">
+                <a href="#about" class="text-ide-comment hover:text-ide-green transition-colors">// about</a>
+                <a href="#projects" class="text-ide-comment hover:text-ide-green transition-colors">// projects</a>
+                <a href="#stack" class="text-ide-comment hover:text-ide-green transition-colors">// stack</a>
+                <a href="#terminal" class="text-ide-comment hover:text-ide-green transition-colors">// console</a>
+                <a href="#contact" class="text-ide-comment hover:text-ide-green transition-colors">// contact</a>
+            </nav>
+
+            <!-- Botón menú móvil -->
+            <button id="mobile-menu-btn" aria-label="Abrir navegación" class="md:hidden p-2 text-ide-muted hover:text-white border border-ide-border rounded-md">
+                <i class="fa-solid fa-terminal"></i>
+            </button>
+        </div>
+
+        <!-- Menú desplegable móvil -->
+        <div id="mobile-menu" class="hidden md:hidden bg-ide-surface border-b border-ide-border px-4 py-3 space-y-2 text-sm">
+            <a href="#about" class="block py-1.5 text-ide-comment hover:text-ide-green mobile-link">// about</a>
+            <a href="#projects" class="block py-1.5 text-ide-comment hover:text-ide-green mobile-link">// projects</a>
+            <a href="#stack" class="block py-1.5 text-ide-comment hover:text-ide-green mobile-link">// stack</a>
+            <a href="#terminal" class="block py-1.5 text-ide-comment hover:text-ide-green mobile-link">// console</a>
+            <a href="#contact" class="block py-1.5 text-ide-comment hover:text-ide-green mobile-link">// contact</a>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16 space-y-24">
+
+        <!-- 2. HERO SECTION: PRESENTACIÓN CON SINTAXIS DE CÓDIGO -->
+        <section id="about" class="scroll-mt-20">
+            <div class="flex items-center space-x-2 text-xs text-ide-muted mb-3">
+                <span class="px-2 py-0.5 rounded bg-ide-surface border border-ide-border text-ide-green">BUILD: PASSING</span>
+                <span>•</span>
+                <span>Target: x64 / WebGL / Mobile</span>
+                <span class="hidden sm:inline">•</span>
+                <span class="hidden sm:inline">C++20 / C# 12</span>
+            </div>
+
+            <!-- Ventana estilo editor de código -->
+            <div class="bg-ide-surface border border-ide-border rounded-lg overflow-hidden shadow-2xl">
+                <!-- Barra superior de pestaña del editor -->
+                <div class="bg-ide-panel border-b border-ide-border px-4 py-2.5 flex items-center justify-between text-xs">
+                    <div class="flex items-center space-x-2">
+                        <span class="w-3 h-3 rounded-full bg-[#ff5f56]"></span>
+                        <span class="w-3 h-3 rounded-full bg-[#ffbd2e]"></span>
+                        <span class="w-3 h-3 rounded-full bg-[#27c93f]"></span>
+                        <span class="ml-3 px-3 py-1 bg-ide-bg border-t-2 border-ide-accent text-ide-text rounded-t">
+                            DeveloperProfile.hpp
+                        </span>
+                    </div>
+                    <span class="text-ide-muted hidden sm:inline">UTF-8 • LF • C++</span>
+                </div>
+
+                <!-- Contenido del bloque struct -->
+                <div class="p-5 sm:p-8 overflow-x-auto text-sm sm:text-base leading-relaxed code-line-numbers">
+                    <div class="code-line text-ide-comment">// Definición principal del perfil de ingeniería de videojuegos</div>
+                    <div class="code-line"><span class="text-ide-keyword">struct</span> <span class="text-ide-type font-semibold">Developer</span> {</div>
+                    <div class="code-line pl-4 sm:pl-8"><span class="text-ide-type">std::string</span> <span class="text-ide-text">name</span> = <span class="text-ide-string">"Isaac"</span>;</div>
+                    <div class="code-line pl-4 sm:pl-8"><span class="text-ide-type">std::string</span> <span class="text-ide-text">role</span> = <span class="text-ide-string">"Gameplay &amp; Systems Programmer"</span>;</div>
+                    <div class="code-line pl-4 sm:pl-8"><span class="text-ide-type">std::vector&lt;Engine&gt;</span> <span class="text-ide-text">engines</span> = { <span class="text-ide-string">"Unreal Engine 5 (C++)"</span>, <span class="text-ide-string">"Unity (C#)"</span> };</div>
+                    <div class="code-line pl-4 sm:pl-8"><span class="text-ide-type">bool</span> <span class="text-ide-text">openToWork</span> = <span class="text-ide-keyword">true</span>;</div>
+                    <div class="code-line">};</div>
+                </div>
+
+                <!-- Descripción narrativa y CTAs -->
+                <div class="px-5 sm:px-8 pb-8 pt-2 border-t border-ide-border/60 bg-ide-bg/40">
+                    <p class="text-ide-text text-sm sm:text-base leading-relaxed max-w-3xl mt-4">
+                        Especializado en diseñar e implementar <span class="text-ide-type">arquitecturas de sistemas desacopladas</span>, mecánicas jugables responsivas y herramientas internas orientadas al rendimiento. Me enfoco en traducir la visión de diseño en código limpio, mantenible y perfilado frame a frame.
+                    </p>
+
+                    <div class="mt-6 flex flex-wrap gap-3 sm:gap-4">
+                        <a href="#projects" class="px-5 py-3 bg-ide-green/10 hover:bg-ide-green/20 text-ide-green border border-ide-green/50 rounded-md text-sm font-medium transition-all flex items-center space-x-2">
+                            <span>[ View Builds ]</span>
+                            <i class="fa-solid fa-arrow-down text-xs"></i>
+                        </a>
+                        <button onclick="openDemoPreview()" class="px-5 py-3 bg-ide-accent/10 hover:bg-ide-accent/20 text-ide-accent border border-ide-accent/50 rounded-md text-sm font-medium transition-all flex items-center space-x-2">
+                            <i class="fa-solid fa-gamepad text-xs"></i>
+                            <span>[ Playable WebGL Demo ]</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. PROYECTOS DESTACADOS CON FILTROS E INSPECTOR DE ARQUITECTURA -->
+        <section id="projects" class="scroll-mt-20 space-y-6">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-ide-border pb-4">
+                <div>
+                    <p class="text-ide-comment text-xs sm:text-sm mb-1">// 01. Producción, prototipos y sistemas</p>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white">
+                        <span class="text-ide-keyword">namespace</span> <span class="text-ide-func">FeaturedBuilds</span>
+                    </h2>
+                </div>
+
+                <!-- Botones de filtro por motor / tecnología -->
+                <div class="flex flex-wrap gap-2" role="group" aria-label="Filtrar proyectos">
+                    <button data-filter="all" class="filter-btn active px-3 py-1.5 text-xs rounded border border-ide-accent bg-ide-accent/20 text-white font-medium transition-colors">
+                        All [4]
+                    </button>
+                    <button data-filter="ue5" class="filter-btn px-3 py-1.5 text-xs rounded border border-ide-border bg-ide-surface text-ide-muted hover:text-white transition-colors">
+                        Unreal Engine 5
+                    </button>
+                    <button data-filter="unity" class="filter-btn px-3 py-1.5 text-xs rounded border border-ide-border bg-ide-surface text-ide-muted hover:text-white transition-colors">
+                        Unity
+                    </button>
+                    <button data-filter="systems" class="filter-btn px-3 py-1.5 text-xs rounded border border-ide-border bg-ide-surface text-ide-muted hover:text-white transition-colors">
+                        Systems/Tools
+                    </button>
+                </div>
+            </div>
+
+            <!-- Grid de tarjetas de proyecto -->
+            <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                
+                <!-- Proyecto 1: México 1921: Un Sueño Profundo -->
+                <article data-categories="unity systems" class="project-card bg-ide-surface border border-ide-border rounded-lg p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="text-xs px-2.5 py-0.5 rounded bg-ide-type/10 text-ide-type border border-ide-type/30">
+                                Shipped Title • Unity / C#
+                            </span>
+                            <span class="text-xs text-ide-muted">Role: Gameplay Developer</span>
+                        </div>
+                        <h3 class="text-lg sm:text-xl font-bold text-white mb-2">
+                            México 1921: Un Sueño Profundo
+                        </h3>
+                        <p class="text-sm text-ide-text leading-relaxed mb-4">
+                            Desarrollo de sistemas narrativos interactivos, mecánica de investigación fotográfica y flujos de progresión de eventos históricos desacoplados mediante arquitectura orientada a eventos.
+                        </p>
+                        <!-- Tags técnicos -->
+                        <div class="flex flex-wrap gap-1.5 mb-6">
+                            <span class="text-xs px-2 py-0.5 rounded bg-ide-bg border border-ide-border text-ide-keyword">C#</span>
+                            <span class="text-xs px-2 py-0.5 rounded bg-ide-bg border border-ide-border text-ide-func">Narrative Systems</span>
+                            <span class="text-xs px-2 py-0.5 rounded bg-ide-bg border border-ide-border text-ide-type">Event-Driven</span>
+                            <span class="text-xs px-2 py-0.5 rounded bg-ide-bg border border-ide-border text-ide-green">Interaction Framework</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-ide-border/70 flex items-center justify-between">
+                        <button onclick="inspectProject('mexico1921')" class="w-full py-2.5 px-4 bg-ide-panel hover:bg-ide-border/60 text-ide-accent border border-ide-border rounded text-xs sm:text-sm font-medium transition-colors flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-diagram-project"></i>
+                            <span>Inspect Architecture / Specs</span>
+                        </button>
+                    </div>
+                </article>
+
+                <!-- Proyecto 2: Isaac's Bit-Stream: A Playable Resume -->
+                <article data-categories="unity systems" class="project-card bg-ide-surface border border-ide-border rounded-lg p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="text-xs px-2.5 py-0.5 rounded bg-ide-green/10 text-ide-green border border-ide-green/30">
+                                WebGL Build • Itch.io
+                            </span>
+                            <span class="text-xs text-ide-muted">Solo Dev • Systems</span>
+                        </div>
+                        <h3 class="text-lg sm:text-xl font-bold text-white mb-2">
+                            Isaac's Bit-Stream: A Playable Resume
+                        </h3>
+                        <p class="text-sm text-ide-text leading-relaxed mb-4">
+                            Portfolio interactivo compilado a WebGL. Implementa manipulación de físicas en tiempo real, controladores de movimiento custom y un sistema modular de transiciones entre nodos de información.
+                        </p>
+                        <!-- Tags técnicos -->
+                        <div class="flex flex-wrap gap-1.5 mb-6">
+                            <span class="text-xs px-2 py-0.5 rounded bg-ide-bg border border-ide-border text-ide-keyword">C#</span>
+                            <span class="text-xs px-2 py-0.5 rounded bg-ide-bg border border-ide-border text-ide-func">Custom Physics</span>
+                            <span class="text-xs px-2 py-0.5 rounded bg-ide-bg border border-ide-border text-ide-type">WebGL Optimization</span>
+                            <span class="text-xs px-2 py-0.5 rounded bg-ide-bg border border-ide-border text-ide-green">Modular Transitions</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-ide-border/70 flex items-center justify-between">
+                        <button onclick="inspectProject('bitstream')" class="w-full py-2.5 px-4 bg-ide-panel hover:bg-ide-border/60 text-ide-accent border border-ide-border rounded text-xs sm:text-sm font-medium transition-colors flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-diagram-project"></i>
+                            <span>Inspect Architecture / Specs</span>
+                        </button>
+                    </div>
+                </article>
+
+                <!-- Proyecto 3: 1950s Tavern Adventure (WIP / Prototype) -->
+                <article data-categories="ue5 unity systems" class="project-card bg-ide-surface border border-ide-border rounded-lg p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="text-xs px-2.5 py-0.5 rounded bg-ide-warn/10 text-ide-warn border border-ide-warn/30">
+                                WIP / Prototype • C++ &amp; C#
+                            </span>
+                            <span class="text-xs text-ide-muted">Core Architecture</span>
+                        </div>
+                        <h3 class="text-lg sm:text-xl font-bold text-white mb-2">
+                            1950s Tavern Adventure
+                        </h3>
+                        <p class="text-sm text-ide-text leading-relaxed mb-4">
+                            Aventura low-poly pixel-art enfocada en arquitectura escalable: máquinas de estados finitos (FSM) para diálogos dinámicos de clientes, inventario modular de 5 slots y persistencia serializada.
+                        </p>
+                        <!-- Tags técnicos -->
+                        <div class="flex flex-wrap gap-1.5 mb-6">
+                            <span class="text-xs px-2 py-0.5 rounded bg-ide-bg border border-ide-border text-ide-keyword">C++ / C#</span>
+                            <span class="text-xs px-2 py-0.5 rounded bg-ide-bg border border-ide-border text-ide-func">State Machines</span>
+                            <span class="text-xs px-2 py-0.5 rounded bg-ide-bg border border-ide-border text-ide-type">5-Slot Inventory</span>
+                            <span class="text-xs px-2 py-0.5 rounded bg-ide-bg border border-ide-border text-ide-green">Save Serialization</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-ide-border/70 flex items-center justify-between">
+                        <button onclick="inspectProject('tavern')" class="w-full py-2.5 px-4 bg-ide-panel hover:bg-ide-border/60 text-ide-accent border border-ide-border rounded text-xs sm:text-sm font-medium transition-colors flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-diagram-project"></i>
+                            <span>Inspect Architecture / Specs</span>
+                        </button>
+                    </div>
+                </article>
+
+                <!-- Proyecto 4: Mobile SQL Profiling & Telemetry System -->
+                <article data-categories="unity systems" class="project-card bg-ide-surface border border-ide-border rounded-lg p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="text-xs px-2.5 py-0.5 rounded bg-ide-func/10 text-ide-func border border-ide-func/30">
+                                Backend &amp; Tools • Unity / SQL
+                            </span>
+                            <span class="text-xs text-ide-muted">Systems Programmer</span>
+                        </div>
+                        <h3 class="text-lg sm:text-xl font-bold text-white mb-2">
+                            Mobile SQL Profiling &amp; Telemetry System
+                        </h3>
+                        <p class="text-sm text-ide-text leading-relaxed mb-4">
+                            Sistema asíncrono en Unity para captura de telemetría, métricas de rendimiento y logs de partidas en tiempo real sin bloquear el hilo principal (main thread) en dispositivos móviles.
+                        </p>
+                        <!-- Tags técnicos -->
+                        <div class="flex flex-wrap gap-1.5 mb-6">
+                            <span class="text-xs px-2 py-0.5 rounded bg-ide-bg border border-ide-border text-ide-keyword">C# Async/Await</span>
+                            <span class="text-xs px-2 py-0.5 rounded bg-ide-bg border border-ide-border text-ide-func">SQL / SQLite</span>
+                            <span class="text-xs px-2 py-0.5 rounded bg-ide-bg border border-ide-border text-ide-type">Telemetry</span>
+                            <span class="text-xs px-2 py-0.5 rounded bg-ide-bg border border-ide-border text-ide-green">Unit Testing</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-ide-border/70 flex items-center justify-between">
+                        <button onclick="inspectProject('telemetry')" class="w-full py-2.5 px-4 bg-ide-panel hover:bg-ide-border/60 text-ide-accent border border-ide-border rounded text-xs sm:text-sm font-medium transition-colors flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-diagram-project"></i>
+                            <span>Inspect Architecture / Specs</span>
+                        </button>
+                    </div>
+                </article>
+
+            </div>
+        </section>
+
+        <!-- 4. TECH STACK & ENGINEERING PRINCIPLES -->
+        <section id="stack" class="scroll-mt-20 space-y-6">
+            <div class="border-b border-ide-border pb-4">
+                <p class="text-ide-comment text-xs sm:text-sm mb-1">// 02. Herramientas, lenguajes y estándares de calidad</p>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white">
+                    <span class="text-ide-keyword">const</span> <span class="text-ide-type">TechStack</span> = <span class="text-ide-func">loadConfig</span>(<span class="text-ide-string">"stack.json"</span>);
+                </h2>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Bloque JSON: Engines, Languages & Tools -->
+                <div class="bg-ide-surface border border-ide-border rounded-lg overflow-hidden">
+                    <div class="bg-ide-panel border-b border-ide-border px-4 py-2 text-xs text-ide-muted flex justify-between">
+                        <span>stack.json</span>
+                        <span class="text-ide-green">Valid JSON</span>
+                    </div>
+                    <pre class="p-5 text-xs sm:text-sm overflow-x-auto leading-relaxed"><code>{
+  <span class="text-ide-type">"engines"</span>: [
+    <span class="text-ide-string">"Unreal Engine 5 (GAS, C++ Gameplay Framework)"</span>,
+    <span class="text-ide-string">"Unity 6 (URP, DOTS/Jobs basics, Custom Editors)"</span>
+  ],
+  <span class="text-ide-type">"languages"</span>: [
+    <span class="text-ide-string">"C++"</span>, <span class="text-ide-string">"C#"</span>, <span class="text-ide-string">"SQL"</span>, <span class="text-ide-string">"HLSL / ShaderGraph"</span>
+  ],
+  <span class="text-ide-type">"pipeline_and_tools"</span>: [
+    <span class="text-ide-string">"Git / Git LFS"</span>,
+    <span class="text-ide-string">"ArgoUML (Arquitectura y Diagramas)"</span>,
+    <span class="text-ide-string">"Twine (Prototipado Narrativo)"</span>,
+    <span class="text-ide-string">"Aseprite (Pixel Art &amp; Sprite Sheets)"</span>
+  ]
+}</code></pre>
+                </div>
+
+                <!-- Bloque C++: Engineering Principles -->
+                <div class="bg-ide-surface border border-ide-border rounded-lg overflow-hidden">
+                    <div class="bg-ide-panel border-b border-ide-border px-4 py-2 text-xs text-ide-muted flex justify-between">
+                        <span>EngineeringPrinciples.cpp</span>
+                        <span class="text-ide-type">Core Standards</span>
+                    </div>
+                    <div class="p-5 text-xs sm:text-sm leading-relaxed space-y-4">
+                        <div>
+                            <h3 class="text-ide-func font-semibold mb-1">
+                                <i class="fa-solid fa-cubes mr-1.5 text-ide-accent"></i>Patrones de Diseño &amp; SOLID
+                            </h3>
+                            <p class="text-ide-text">
+                                Aplicación pragmática de <span class="text-ide-string">State</span>, <span class="text-ide-string">Observer</span>, <span class="text-ide-string">Command</span>, <span class="text-ide-string">Object Pooling</span> y <span class="text-ide-string">Service Locator</span> para evitar acoplamiento rígido y facilitar la iteración con diseñadores.
+                            </p>
+                        </div>
+
+                        <div>
+                            <h3 class="text-ide-func font-semibold mb-1">
+                                <i class="fa-solid fa-vial mr-1.5 text-ide-green"></i>Testing Automatizado (NUnit)
+                            </h3>
+                            <p class="text-ide-text">
+                                Cobertura mediante <span class="text-ide-type">EditMode</span> y <span class="text-ide-type">PlayMode Tests</span> en Unity (NUnit) para validar lógica de inventario, serialización de guardado y transiciones críticas antes de cada build.
+                            </p>
+                        </div>
+
+                        <div>
+                            <h3 class="text-ide-func font-semibold mb-1">
+                                <i class="fa-solid fa-gauge-high mr-1.5 text-ide-warn"></i>Memory &amp; Frame Profiling
+                            </h3>
+                            <p class="text-ide-text">
+                                Reducción de alocaciones en el Heap (Zero-GC en loops críticos), profiling de CPU/GPU y optimización de consultas asíncronas.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. CONSOLA INTERACTIVA / EASTER EGG FUNCIONAL -->
+        <section id="terminal" class="scroll-mt-20 space-y-4">
+            <div class="border-b border-ide-border pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <p class="text-ide-comment text-xs sm:text-sm mb-1">// 03. Shell interactiva para reclutadores y devs</p>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white">
+                        <span class="text-ide-green">&gt;_</span> InteractiveConsole
+                    </h2>
+                </div>
+                <div class="text-xs text-ide-muted">
+                    Comandos: <code class="text-ide-accent">help</code>, <code class="text-ide-accent">projects</code>, <code class="text-ide-accent">skills</code>, <code class="text-ide-accent">contact</code>, <code class="text-ide-accent">clear</code>
+                </div>
+            </div>
+
+            <div class="bg-[#090c10] border border-ide-border rounded-lg overflow-hidden shadow-xl">
+                <!-- Barra superior de terminal -->
+                <div class="bg-ide-panel border-b border-ide-border px-4 py-2 flex items-center justify-between text-xs text-ide-muted">
+                    <span>bash — isaac@gamedev: ~</span>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="runQuickCommand('help')" class="px-2 py-0.5 bg-ide-bg hover:border-ide-accent border border-ide-border rounded text-ide-text transition-colors">help</button>
+                        <button onclick="runQuickCommand('projects')" class="px-2 py-0.5 bg-ide-bg hover:border-ide-accent border border-ide-border rounded text-ide-text transition-colors">projects</button>
+                        <button onclick="runQuickCommand('skills')" class="px-2 py-0.5 bg-ide-bg hover:border-ide-accent border border-ide-border rounded text-ide-text transition-colors">skills</button>
+                        <button onclick="runQuickCommand('contact')" class="px-2 py-0.5 bg-ide-bg hover:border-ide-accent border border-ide-border rounded text-ide-text transition-colors">contact</button>
+                        <button onclick="runQuickCommand('clear')" class="px-2 py-0.5 bg-ide-bg hover:border-ide-keyword border border-ide-border rounded text-ide-muted hover:text-ide-keyword transition-colors">clear</button>
+                    </div>
+                </div>
+
+                <!-- Área de salida de consola -->
+                <div id="console-output" class="p-4 sm:p-5 h-64 overflow-y-auto text-xs sm:text-sm space-y-2 font-mono">
+                    <div class="text-ide-green">IsaacOS v2.6.0-gamedev (tty1)</div>
+                    <div class="text-ide-muted">Escribe <span class="text-white font-semibold">'help'</span> y pulsa Enter (o usa los botones rápidos arriba) para inspeccionar el perfil.</div>
+                </div>
+
+                <!-- Input de comandos -->
+                <form id="console-form" class="border-t border-ide-border bg-ide-bg px-4 py-3 flex items-center space-x-2 text-xs sm:text-sm">
+                    <span class="text-ide-green font-semibold shrink-0">isaac@gamedev:~$</span>
+                    <input 
+                        id="console-input" 
+                        type="text" 
+                        autocomplete="off" 
+                        spellcheck="false"
+                        placeholder="Escribe un comando (ej. help)..." 
+                        class="w-full bg-transparent text-white focus:outline-none placeholder:text-ide-muted/50"
+                    >
+                    <button type="submit" class="px-3 py-1 bg-ide-surface hover:bg-ide-border border border-ide-border rounded text-xs text-ide-text shrink-0">
+                        Exec
+                    </button>
+                </form>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 6. FOOTER CON ENLACES DIRECTOS Y COPIAR EMAIL -->
+    <footer id="contact" class="border-t border-ide-border bg-ide-surface/60 mt-20">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-12">
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                <div>
+                    <p class="text-ide-comment text-xs mb-1">// 04. Inicializar conexión</p>
+                    <h2 class="text-xl sm:text-2xl font-bold text-white">
+                        ¿Hablamos de arquitectura gameplay o vacantes?
+                    </h2>
+                    <p class="text-sm text-ide-muted mt-1">
+                        Disponible para roles de Gameplay Programmer, Systems Programmer o Technical Designer.
+                    </p>
+                </div>
+
+                <!-- Botón de copiar correo al portapapeles con feedback visual -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+                    <div class="flex items-center justify-between bg-ide-bg border border-ide-border rounded-md px-4 py-2.5 text-xs sm:text-sm">
+                        <span id="email-text" class="text-ide-string mr-3 select-all">isaac.gamedev@portfolio.dev</span>
+                        <button 
+                            id="copy-email-btn"
+                            onclick="copyEmailToClipboard()" 
+                            class="px-3 py-1 bg-ide-green/15 hover:bg-ide-green/25 text-ide-green border border-ide-green/40 rounded text-xs font-medium transition-all flex items-center space-x-1.5 shrink-0"
+                        >
+                            <i id="copy-icon" class="fa-regular fa-copy"></i>
+                            <span id="copy-label">Copiar Email</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Enlaces externos -->
+            <div class="mt-8 pt-6 border-t border-ide-border/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm text-ide-muted">
+                <div class="flex flex-wrap items-center gap-5">
+                    <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="hover:text-white transition-colors flex items-center space-x-2">
+                        <i class="fa-brands fa-github text-base"></i>
+                        <span>GitHub</span>
+                    </a>
+                    <a href="https://itch.io" target="_blank" rel="noopener noreferrer" class="hover:text-ide-keyword transition-colors flex items-center space-x-2">
+                        <i class="fa-brands fa-itch-io text-base"></i>
+                        <span>Itch.io</span>
+                    </a>
+                    <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" class="hover:text-ide-accent transition-colors flex items-center space-x-2">
+                        <i class="fa-brands fa-linkedin text-base"></i>
+                        <span>LinkedIn</span>
+                    </a>
+                    <a href="mailto:isaac.gamedev@portfolio.dev" class="hover:text-ide-green transition-colors flex items-center space-x-2">
+                        <i class="fa-solid fa-envelope text-base"></i>
+                        <span>Email Directo</span>
+                    </a>
+                </div>
+
+                <div class="text-xs text-ide-comment">
+                    <span>[Exit Code 0] • Isaac © 2026</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODAL DE INSPECCIÓN TÉCNICA ("Inspect Architecture / Specs" y Demo) -->
+    <div id="inspector-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-ide-surface border border-ide-border rounded-lg max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden animate-fadeIn">
+            <!-- Barra de título del modal -->
+            <div class="bg-ide-panel border-b border-ide-border px-5 py-3 flex items-center justify-between">
+                <div class="flex items-center space-x-2 text-xs sm:text-sm">
+                    <i class="fa-solid fa-microchip text-ide-accent"></i>
+                    <span id="modal-filename" class="font-semibold text-white">ArchitectureSpec.md</span>
+                </div>
+                <button onclick="closeModal()" aria-label="Cerrar inspector" class="text-ide-muted hover:text-white p-1.5 rounded hover:bg-ide-border/50 transition-colors">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+
+            <!-- Cuerpo scrolleable del modal -->
+            <div id="modal-body" class="p-5 sm:p-6 overflow-y-auto space-y-5 text-xs sm:text-sm leading-relaxed">
+                <!-- Se rellena dinámicamente con JavaScript -->
+            </div>
+
+            <!-- Footer del modal -->
+            <div class="bg-ide-panel border-t border-ide-border px-5 py-3 flex items-center justify-between text-xs">
+                <span class="text-ide-muted">ESC o clic fuera para cerrar</span>
+                <button onclick="closeModal()" class="px-4 py-1.5 bg-ide-accent/20 hover:bg-ide-accent/30 text-ide-accent border border-ide-accent/50 rounded font-medium">
+                    [ Close Inspector ]
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LÓGICA JAVASCRIPT INTEGRADA -->
+    <script>
+        // ==========================================
+        // 1. BASE DE DATOS TÉCNICA DE PROYECTOS
+        // ==========================================
+        const projectSpecs = {
+            mexico1921: {
+                filename: "Mexico1921_Architecture.cs",
+                title: "México 1921: Un Sueño Profundo",
+                role: "Gameplay Developer • Unity (C#)",
+                summary: "Implementación de los sistemas centrales de narrativa interactiva, exploración e inspección de documentos históricos en un entorno 3D estilizado.",
+                architecture: [
+                    "Bus de Eventos Desacoplado (ScriptableObject Event Channels) para sincronizar diálogos, cinemáticas y desbloqueo de pistas sin dependencias circulares.",
+                    "Sistema de Cámara Fotográfica e Inspección: detección por Raycast y validación de encuadre/objetivos en tiempo real.",
+                    "Integración fluida con herramientas de guion y estados narrativos persistentes entre escenas."
+                ],
+                snippet: `// Desacoplamiento de eventos narrativos mediante ScriptableObjects
+public class NarrativeEventChannelSO : ScriptableObject {
+    public UnityAction<string, ClueData> OnClueDiscovered;
+    
+    public void RaiseEvent(string nodeId, ClueData clue) {
+        OnClueDiscovered?.Invoke(nodeId, clue);
+    }
+}`
+            },
+            bitstream: {
+                filename: "IsaacsBitStream_WebGL.cs",
+                title: "Isaac's Bit-Stream: A Playable Resume",
+                role: "Solo Developer • Unity WebGL / Itch.io",
+                summary: "Experiencia jugable diseñada como currículum interactivo en navegador, combinando simulación física y navegación modular.",
+                architecture: [
+                    "Controlador de físicas personalizado con interpolación fija (FixedUpdate) y respuesta táctil/teclado unificada.",
+                    "Gestor de Transiciones Modulares basado en interfaces (ITransitionNode) que carga y descarga secciones del portfolio en memoria dinámicamente.",
+                    "Optimización específica para WebGL: reducción de draw calls, compresión de texturas y eliminación de picos de Garbage Collector."
+                ],
+                snippet: `// Interfaz modular para nodos interactivos del portfolio
+public interface IPortfolioNode {
+    void OnPlayerEnterNode(PhysicsController controller);
+    IEnumerator ExecuteTransitionAsync(NodeContext context);
+}`
+            },
+            tavern: {
+                filename: "Tavern1950s_StateMachine.cpp",
+                title: "1950s Tavern Adventure (WIP / Prototype)",
+                role: "Gameplay & Systems Programmer • C++ / C#",
+                summary: "Prototipo de aventura narrativa y gestión ambientado en los años 50 con estética low-poly pixel-art.",
+                architecture: [
+                    "Máquina de Estados Finitos (FSM) jerárquica para el comportamiento de clientes (Entering -> WaitingSeat -> Ordering -> Reacting -> Leaving).",
+                    "Inventario modular estricto de 5 slots basado en datos puros (Data-Driven) con soporte para combinación de ítems y consultas rápidas.",
+                    "Sistema de persistencia de guardado en JSON/Binario con versionado de esquema para evitar corrupción de partidas durante el desarrollo."
+                ],
+                snippet: `// Estructura del inventario modular de 5 slots
+public class ModularInventory {
+    private const int MAX_SLOTS = 5;
+    private readonly ItemSlot[] _slots = new ItemSlot[MAX_SLOTS];
+
+    public bool TryAddItem(ItemData item, int amount = 1) {
+        // Búsqueda determinista O(1) dado tamaño fijo
+        for (int i = 0; i < MAX_SLOTS; i++) {
+            if (_slots[i].IsEmpty) { _slots[i].Assign(item, amount); return true; }
+        }
+        return false;
+    }
+}`
+            },
+            telemetry: {
+                filename: "MobileSQLTelemetry_Service.cs",
+                title: "Mobile SQL Profiling & Telemetry System",
+                role: "Systems & Tools Programmer • Unity / SQL",
+                summary: "Pipeline de telemetría y profiling diseñado para capturar métricas reales de sesión en hardware móvil sin penalizar el framerate.",
+                architecture: [
+                    "Cola concurrente (ConcurrentQueue) en memoria que recibe eventos desde el hilo principal de Unity en nanosegundos.",
+                    "Worker asíncrono (Task / async-await) que agrupa registros en lotes (Batch Inserts) hacia SQLite/SQL remoto.",
+                    "Suite de pruebas unitarias automatizadas con NUnit para verificar integridad transaccional y recuperación ante pérdida de conexión."
+                ],
+                snippet: `// Encolado lock-free desde el main thread y volcado asíncrono
+public void LogMetric(string eventName, float frameTimeMs) {
+    _telemetryBuffer.Enqueue(new MetricRecord(eventName, frameTimeMs, DateTime.UtcNow));
+    if (_telemetryBuffer.Count >= BATCH_THRESHOLD) {
+        _ = FlushBatchToDatabaseAsync(); // Fire-and-forget controlado
+    }
+}`
+            }
+        };
+
+        // ==========================================
+        // 2. NAVEGACIÓN MÓVIL
+        // ==========================================
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+        document.querySelectorAll('.mobile-link').forEach(link => {
+            link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+        });
+
+        // ==========================================
+        // 3. FILTROS INTERACTIVOS DE PROYECTOS
+        // ==========================================
+        const filterButtons = document.querySelectorAll('.filter-btn');
+        const projectCards = document.querySelectorAll('.project-card');
+
+        filterButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const selectedFilter = btn.getAttribute('data-filter');
+
+                // Actualizar estado visual de botones
+                filterButtons.forEach(b => {
+                    b.classList.remove('active', 'border-ide-accent', 'bg-ide-accent/20', 'text-white');
+                    b.classList.add('border-ide-border', 'bg-ide-surface', 'text-ide-muted');
+                });
+                btn.classList.add('active', 'border-ide-accent', 'bg-ide-accent/20', 'text-white');
+                btn.classList.remove('border-ide-border', 'bg-ide-surface', 'text-ide-muted');
+
+                // Filtrar tarjetas
+                projectCards.forEach(card => {
+                    const categories = card.getAttribute('data-categories').split(' ');
+                    if (selectedFilter === 'all' || categories.includes(selectedFilter)) {
+                        card.classList.remove('hidden');
+                    } else {
+                        card.classList.add('hidden');
+                    }
+                });
+            });
+        });
+
+        // ==========================================
+        // 4. MODAL DE INSPECCIÓN TÉCNICA & DEMO
+        // ==========================================
+        const modal = document.getElementById('inspector-modal');
+        const modalFilename = document.getElementById('modal-filename');
+        const modalBody = document.getElementById('modal-body');
+
+        function inspectProject(projectId) {
+            const spec = projectSpecs[projectId];
+            if (!spec) return;
+
+            modalFilename.textContent = spec.filename;
+            modalBody.innerHTML = `
+                <div>
+                    <span class="text-xs text-ide-green font-semibold">${spec.role}</span>
+                    <h3 class="text-xl font-bold text-white mt-1">${spec.title}</h3>
+                    <p class="text-ide-text mt-2">${spec.summary}</p>
+                </div>
+
+                <div class="bg-ide-bg border border-ide-border rounded-md p-4">
+                    <h4 class="text-ide-type font-semibold mb-2 flex items-center">
+                        <i class="fa-solid fa-layer-group mr-2"></i>Decisiones de Arquitectura
+                    </h4>
+                    <ul class="space-y-2 text-ide-text list-disc list-inside">
+                        ${spec.architecture.map(item => `<li>${item}</li>`).join('')}
+                    </ul>
+                </div>
+
+                <div>
+                    <div class="text-xs text-ide-muted mb-1.5">// Extracto representativo de implementación</div>
+                    <pre class="bg-[#090c10] border border-ide-border rounded-md p-4 overflow-x-auto text-xs text-ide-string"><code>${escapeHtml(spec.snippet)}</code></pre>
+                </div>
+            `;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function openDemoPreview() {
+            modalFilename.textContent = "WebGL_Launcher.sh";
+            modalBody.innerHTML = `
+                <div class="space-y-4">
+                    <div class="flex items-center space-x-2 text-ide-green">
+                        <i class="fa-solid fa-circle-play"></i>
+                        <span class="font-semibold">Isaac's Bit-Stream — WebGL Interactive Build</span>
+                    </div>
+                    <p class="text-ide-text">
+                        El build jugable en WebGL está alojado en <span class="text-ide-accent">Itch.io</span> para garantizar carga instantánea con compresión Brotli y soporte completo de físicas en navegador.
+                    </p>
+                    <div class="bg-ide-bg border border-ide-border rounded-md p-4 space-y-2 text-xs">
+                        <div class="text-ide-muted">// Controles dentro de la demo:</div>
+                        <div><span class="text-ide-keyword">[WASD / Flechas]</span> — Movimiento y control de impulso</div>
+                        <div><span class="text-ide-keyword">[SPACE]</span> — Interacción con nodos de arquitectura</div>
+                        <div><span class="text-ide-keyword">[TAB]</span> — Overlay de debug de físicas y FPS</div>
+                    </div>
+                    <div class="pt-2 flex flex-wrap gap-3">
+                        <a href="https://itch.io" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 bg-ide-green/20 hover:bg-ide-green/30 text-ide-green border border-ide-green/50 rounded font-medium inline-flex items-center space-x-2">
+                            <i class="fa-brands fa-itch-io"></i>
+                            <span>Ejecutar Build en Itch.io</span>
+                        </a>
+                        <button onclick="closeModal(); inspectProject('bitstream');" class="px-4 py-2.5 bg-ide-surface hover:bg-ide-border text-ide-text border border-ide-border rounded">
+                            Ver Arquitectura Técnica
+                        </button>
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Cerrar modal con Escape o clic en el fondo oscuro
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+                closeModal();
+            }
+        });
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+
+        function escapeHtml(text) {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        // ==========================================
+        // 5. CONSOLA INTERACTIVA / EASTER EGG
+        // ==========================================
+        const consoleForm = document.getElementById('console-form');
+        const consoleInput = document.getElementById('console-input');
+        const consoleOutput = document.getElementById('console-output');
+
+        const terminalCommands = {
+            help: () => `
+                <div class="text-ide-type">Comandos disponibles en IsaacOS:</div>
+                <div class="pl-3 space-y-1 text-ide-text">
+                    <div><span class="text-ide-green">help</span>     - Muestra esta lista de comandos</div>
+                    <div><span class="text-ide-green">projects</span> - Lista los builds destacados y salta a la sección</div>
+                    <div><span class="text-ide-green">skills</span>   - Resumen rápido de motores, lenguajes y testing</div>
+                    <div><span class="text-ide-green">contact</span>  - Muestra vías de contacto directo y copia el email</div>
+                    <div><span class="text-ide-green">sudo hire isaac</span> - Ejecuta protocolo de contratación ;)</div>
+                    <div><span class="text-ide-green">clear</span>    - Limpia el historial de la terminal</div>
+                </div>
+            `,
+            projects: () => {
+                setTimeout(() => document.getElementById('projects').scrollIntoView({ behavior: 'smooth' }), 350);
+                return `
+                    <div class="text-ide-func">[OK] Cargando 4 builds compilados...</div>
+                    <div class="pl-3 text-ide-text">
+                        • <strong>México 1921: Un Sueño Profundo</strong> (Unity / Narrative Systems)<br>
+                        • <strong>Isaac's Bit-Stream</strong> (WebGL / Custom Physics)<br>
+                        • <strong>1950s Tavern Adventure</strong> (State Machines / 5-Slot Inventory)<br>
+                        • <strong>Mobile SQL Telemetry</strong> (Async C# / SQLite / NUnit)
+                    </div>
+                `;
+            },
+            skills: () => `
+                <div class="text-ide-type">[STACK SUMMARY]</div>
+                <div class="pl-3 text-ide-text">
+                    • <span class="text-ide-keyword">Engines:</span> Unreal Engine 5 (C++), Unity 6 (C#)<br>
+                    • <span class="text-ide-keyword">Core:</span> C++, C#, SQL, Git, NUnit Automated Testing<br>
+                    • <span class="text-ide-keyword">Tools:</span> ArgoUML, Twine, Aseprite
+                </div>
+            `,
+            contact: () => {
+                copyEmailToClipboard();
+                return `
+                    <div class="text-ide-green">[CONTACT] Email copiado al portapapeles: <span class="text-white underline">isaac.gamedev@portfolio.dev</span></div>
+                    <div class="text-ide-muted pl-3">Enlaces: GitHub | Itch.io | LinkedIn disponibles en el footer.</div>
+                `;
+            },
+            "sudo hire isaac": () => `
+                <div class="text-ide-green font-semibold">[ACCESS GRANTED] ¡Excelente elección!</div>
+                <div class="text-ide-text pl-3">Inicializando paquete de incorporación... Listo para aportar arquitectura limpia, sistemas robustos y pasión por el gameplay.</div>
+            `
+        };
+
+        function appendConsoleLine(htmlContent) {
+            const div = document.createElement('div');
+            div.innerHTML = htmlContent;
+            consoleOutput.appendChild(div);
+            consoleOutput.scrollTop = consoleOutput.scrollHeight;
+        }
+
+        function executeCommand(rawCmd) {
+            const cmd = rawCmd.trim().toLowerCase();
+            if (!cmd) return;
+
+            appendConsoleLine(`<span class="text-ide-green">isaac@gamedev:~$</span> <span class="text-white">${escapeHtml(rawCmd)}</span>`);
+
+            if (cmd === 'clear') {
+                consoleOutput.innerHTML = '';
+                return;
+            }
+
+            if (terminalCommands[cmd]) {
+                appendConsoleLine(terminalCommands[cmd]());
+            } else {
+                appendConsoleLine(`<span class="text-ide-keyword">bash: ${escapeHtml(cmd)}: command not found.</span> Escribe <span class="text-ide-accent">'help'</span> para ver los comandos válidos.`);
+            }
+        }
+
+        function runQuickCommand(cmd) {
+            executeCommand(cmd);
+            consoleInput.focus();
+        }
+
+        consoleForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            executeCommand(consoleInput.value);
+            consoleInput.value = '';
+        });
+
+        // ==========================================
+        // 6. COPIAR EMAIL AL PORTAPAPELES (COMPATIBLE IFRAME)
+        // ==========================================
+        function copyEmailToClipboard() {
+            const email = "isaac.gamedev@portfolio.dev";
+            const tempInput = document.createElement("textarea");
+            tempInput.value = email;
+            tempInput.style.position = "fixed";
+            tempInput.style.opacity = "0";
+            document.body.appendChild(tempInput);
+            tempInput.select();
+
+            try {
+                document.execCommand("copy");
+                const copyLabel = document.getElementById("copy-label");
+                const copyIcon = document.getElementById("copy-icon");
+                const copyBtn = document.getElementById("copy-email-btn");
+
+                copyLabel.textContent = "¡Copiado!";
+                copyIcon.className = "fa-solid fa-check";
+                copyBtn.classList.add("bg-ide-green/30", "text-white");
+
+                setTimeout(() => {
+                    copyLabel.textContent = "Copiar Email";
+                    copyIcon.className = "fa-regular fa-copy";
+                    copyBtn.classList.remove("bg-ide-green/30", "text-white");
+                }, 2200);
+            } catch (err) {
+                console.error("Error al copiar al portapapeles", err);
+            } finally {
+                document.body.removeChild(tempInput);
+            }
+        }
+    </script>
+</body>
+</html>
